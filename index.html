@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>EKEKO 3.0 — Buscador de Suministros SJL</title>
+<title>EKEKO 3.0 — Buscador de Suministros y NIS Cercano (SJL)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -19,6 +19,9 @@
     --brand-soft: #e0f2fe;
     --go: #16a34a;
     --go-dark: #15803d;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --amber: #d97706;
     --danger: #dc2626;
     --radius: 18px;
     --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
@@ -94,7 +97,7 @@
 
   /* SEARCH BOX */
   .search-wrap {
-    position: relative; width: 100%; margin-top: 28px;
+    position: relative; width: 100%; margin-top: 26px;
   }
   .search-box {
     display: flex; align-items: center; gap: 10px;
@@ -119,7 +122,7 @@
     padding: 8px 4px;
   }
   .search-input::placeholder {
-    color: rgba(100, 116, 139, 0.36); /* casi transparente */
+    color: rgba(100, 116, 139, 0.36);
     font-weight: 500;
   }
   .btn-clear {
@@ -136,6 +139,29 @@
   }
   .btn-search:hover { background: var(--brand-dark); }
   .btn-search:active { transform: scale(0.97); }
+
+  /* NIS CERCANO BUTTON ON HOME */
+  .nearby-cta-wrap {
+    width: 100%; margin-top: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .btn-nearby-home {
+    width: 100%;
+    border: 1.5px solid #0d9488;
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    box-shadow: 0 10px 26px rgba(15, 118, 110, 0.24);
+    transition: transform 0.12s, box-shadow 0.15s;
+  }
+  .btn-nearby-home:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(15, 118, 110, 0.32); }
+  .btn-nearby-home:active { transform: scale(0.985); }
+  .nearby-home-text { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+  .nearby-home-title { font-size: 16px; font-weight: 800; letter-spacing: 0.02em; }
+  .nearby-home-sub { font-size: 12px; opacity: 0.9; font-weight: 500; }
 
   /* SUGGESTIONS DROPDOWN */
   .suggestions {
@@ -161,16 +187,16 @@
   .sug-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .search-feedback {
-    margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--danger);
+    margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--danger);
     min-height: 20px; text-align: center;
   }
 
   .home-stats {
-    margin-top: 18px; font-size: 12.5px; color: var(--muted);
+    margin-top: 12px; font-size: 12.5px; color: var(--muted);
     display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;
   }
   .home-footer {
-    margin-top: 28px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
   }
   .btn-subtle {
     border: 1px solid #cbd5e1; background: rgba(255,255,255,0.75); color: #475569;
@@ -179,13 +205,13 @@
   }
   .btn-subtle:hover { background: #fff; color: var(--ink); border-color: #94a3b8; }
 
-  /* ===== RESULT SCREEN (2 CAJETINES) ===== */
-  #resultView {
+  /* ===== SHARED APP VIEWS ===== */
+  #resultView, #nearbyView {
     display: none;
     min-height: 100%;
     flex-direction: column;
   }
-  #resultView.active { display: flex; }
+  #resultView.active, #nearbyView.active { display: flex; }
 
   .topbar {
     position: sticky; top: 0; z-index: 400;
@@ -194,16 +220,30 @@
     display: flex; align-items: center; gap: 10px;
     box-shadow: 0 4px 16px rgba(15,23,42,0.16);
   }
+  .topbar.nearby-bar { background: #0f766e; }
   .btn-back {
-    border: none; background: rgba(255,255,255,0.14); color: #fff;
+    border: none; background: rgba(255,255,255,0.16); color: #fff;
     width: 38px; height: 38px; border-radius: 12px; cursor: pointer;
     display: grid; place-items: center; flex-shrink: 0;
   }
-  .btn-back:hover { background: rgba(255,255,255,0.24); }
+  .btn-back:hover { background: rgba(255,255,255,0.26); }
   .top-brand { font-size: 15px; font-weight: 900; letter-spacing: 0.03em; white-space: nowrap; }
   .top-brand span { color: #38bdf8; }
+  .topbar.nearby-bar .top-brand span { color: #99f6e4; }
 
-  .mini-search-wrap { position: relative; flex: 1; max-width: 440px; margin-left: auto; }
+  .btn-top-pill {
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 12.5px; font-weight: 800;
+    padding: 7px 12px; border-radius: 999px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-top-pill:hover { background: rgba(255,255,255,0.24); }
+  .btn-top-pill.hidden { display: none; }
+
+  .mini-search-wrap { position: relative; flex: 1; max-width: 420px; margin-left: auto; }
   .mini-search {
     display: flex; align-items: center; gap: 8px;
     background: rgba(255,255,255,0.14);
@@ -261,6 +301,7 @@
     border-bottom: 1px solid var(--line);
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     background: #f8fafc;
+    flex-wrap: wrap;
   }
   .cajetin-title {
     font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
@@ -275,8 +316,9 @@
     cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
   }
   .map-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .map-btn.teal.active { background: var(--teal); color: #fff; border-color: var(--teal); }
   .map-stage { position: relative; flex: 1; min-height: 440px; }
-  #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  #map, #nearbyMap { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
   .gps-badge {
     position: absolute; left: 12px; bottom: 12px; z-index: 350;
     background: rgba(15,23,42,0.88); color: #fff;
@@ -296,6 +338,24 @@
     position: absolute; inset: 2px; border-radius: 50%;
     background: #dc2626; border: 3.5px solid #ffffff;
     box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+  }
+  .user-pin-pulse {
+    position: absolute; inset: -10px; border-radius: 50%;
+    background: rgba(37, 99, 235, 0.32);
+    animation: pinPulse 1.8s infinite ease-out;
+  }
+  .user-pin-dot {
+    position: absolute; inset: 3px; border-radius: 50%;
+    background: #2563eb; border: 3px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .near-pin {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #0f766e; color: #fff;
+    border: 2.5px solid #fff;
+    font-size: 11px; font-weight: 800;
+    display: grid; place-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.38);
   }
   @keyframes pinPulse {
     0% { transform: scale(0.6); opacity: 0.9; }
@@ -365,6 +425,57 @@
   }
   .btn-sec:hover { background: #f8fafc; border-color: #94a3b8; }
 
+  /* ===== NIS CERCANO VIEW STYLES ===== */
+  .radius-bar {
+    display: flex; align-items: center; gap: 6px;
+    margin-left: auto;
+  }
+  .rad-pill {
+    border: 1.5px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 13px; font-weight: 800;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .rad-pill.active {
+    background: #fff; color: #0f766e; border-color: #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+  }
+  .nearby-list-wrap {
+    flex: 1; overflow-y: auto; max-height: 540px;
+    display: flex; flex-direction: column;
+  }
+  .nearby-status {
+    padding: 28px 18px; text-align: center; color: var(--muted);
+    font-size: 14px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .near-card {
+    padding: 13px 16px; border-bottom: 1px solid #f1f5f9;
+    cursor: pointer; display: flex; align-items: flex-start; gap: 12px;
+    transition: background 0.12s;
+  }
+  .near-card:hover { background: #f0fdfa; }
+  .near-card:last-child { border-bottom: none; }
+  .near-rank {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #ccfbf1; color: #0f766e;
+    font-size: 12px; font-weight: 900;
+    display: grid; place-items: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .near-info { flex: 1; min-width: 0; }
+  .near-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .near-nis { font-size: 16px; font-weight: 900; color: #0c4a6e; }
+  .near-dist {
+    font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    background: #dcfce7; color: #15803d; white-space: nowrap;
+  }
+  .near-dist.mid { background: #e0f2fe; color: #0369a1; }
+  .near-dist.far { background: #fef3c7; color: #b45309; }
+  .near-med { font-size: 12px; font-weight: 700; color: #475569; margin-top: 2px; }
+  .near-addr { font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
     background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
@@ -375,10 +486,12 @@
 
   @media (max-width: 900px) {
     .main-grid { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
-    .map-stage { min-height: 320px; }
+    .map-stage { min-height: 310px; }
+    .nearby-list-wrap { max-height: none; }
     .top-brand { display: none; }
     .search-input { font-size: 17px; }
     .btn-search { padding: 11px 16px; font-size: 14px; }
+    .rad-pill { padding: 6px 10px; font-size: 12px; }
   }
 </style>
 </head>
@@ -401,7 +514,7 @@
   <div class="home-card">
     <div class="brand-pill">
       <span class="dot-live"></span>
-      EOMR-SJL · Base Completa Activa
+      EOMR-SJL · Base Completa + GPS Cercano
     </div>
     <h1 class="home-title">EKEKO <span>3.0</span></h1>
     <p class="home-desc">Localizador rápido de conexiones domiciliarias — San Juan de Lurigancho</p>
@@ -419,6 +532,20 @@
         <button id="btnGoMain" class="btn-search" type="button">Buscar</button>
       </div>
       <div id="mainSuggestions" class="suggestions"></div>
+    </div>
+
+    <!-- BOTON NIS CERCANO POR GPS -->
+    <div class="nearby-cta-wrap">
+      <button id="btnOpenNearby" class="btn-nearby-home" type="button">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/>
+          <circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>
+        </svg>
+        <span class="nearby-home-text">
+          <span class="nearby-home-title">NIS CERCANO POR GPS</span>
+          <span class="nearby-home-sub">Ubica suministros a 30 m, 50 m o 100 m de tu posición actual</span>
+        </span>
+      </button>
     </div>
 
     <div id="mainFeedback" class="search-feedback"></div>
@@ -450,6 +577,10 @@
       </svg>
     </button>
     <div class="top-brand">EKEKO <span>3.0</span></div>
+
+    <button id="btnReturnNearby" class="btn-top-pill hidden" type="button">
+      &#8592; Cercanos
+    </button>
 
     <div class="mini-search-wrap">
       <div class="mini-search">
@@ -569,6 +700,66 @@
   </div>
 </section>
 
+<!-- VISTA 3: NIS CERCANO POR GPS (30 m / 50 m / 100 m) -->
+<section id="nearbyView">
+  <header class="topbar nearby-bar">
+    <button id="btnBackFromNearby" class="btn-back" type="button" title="Volver al buscador">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+      </svg>
+    </button>
+    <div class="top-brand">EKEKO <span>3.0 · NIS Cercano</span></div>
+
+    <div class="radius-bar" role="group" aria-label="Radio de búsqueda">
+      <button class="rad-pill active" data-radius="30" type="button">30 m</button>
+      <button class="rad-pill" data-radius="50" type="button">50 m</button>
+      <button class="rad-pill" data-radius="100" type="button">100 m</button>
+      <button id="btnRefreshGps" class="btn-top-pill" type="button" title="Actualizar ubicación GPS">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+        GPS
+      </button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- CAJETIN 1: MAPA DE PROXIMIDAD -->
+    <div class="cajetin">
+      <div class="cajetin-head">
+        <div class="cajetin-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.4">
+            <circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>
+          </svg>
+          Mapa de Proximidad
+        </div>
+        <div class="map-tools">
+          <button id="btnNearStreet" class="map-btn teal active" type="button">Plano</button>
+          <button id="btnNearSat" class="map-btn teal" type="button">Satélite</button>
+          <button id="btnNearCenter" class="map-btn teal" type="button">Mi posición</button>
+        </div>
+      </div>
+      <div class="map-stage">
+        <div id="nearbyMap"></div>
+        <div id="nearbyGpsBadge" class="gps-badge"></div>
+      </div>
+    </div>
+
+    <!-- CAJETIN 2: LISTA DE SUMINISTROS CERCANOS -->
+    <div class="cajetin">
+      <div class="cajetin-head">
+        <div class="cajetin-title" id="nearbyListTitle">
+          Suministros en 30 m
+        </div>
+        <span id="nearbyCountPill" style="font-size:12px;font-weight:800;color:#0f766e;background:#ccfbf1;padding:3px 10px;border-radius:999px;">0 encontrados</span>
+      </div>
+      <div id="nearbyList" class="nearby-list-wrap">
+        <div class="nearby-status">Obteniendo tu ubicación GPS...</div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div id="toast" class="toast"></div>
 
 <!-- BASE DE DATOS COMPRIMIDA (182,112 REGISTROS REALES SJL) -->
@@ -579,19 +770,25 @@
   // ===== ESTADO GLOBAL =====
   let LOCS = [];
   let CALLES = [];
-  let ROWS = [];       // arreglo plano de strings "NIS|MED|LATI|LNGI|LOCI|CALI|MZ|LT|USER"
-  let NIS_IDX = new Map();  // nis -> index o array de indices
-  let MED_IDX = new Map();  // med upper -> index o array de indices
+  let ROWS = [];
+  let LATS_INT = null;  // Int32Array para búsqueda geoespacial ultra rápida (<2 ms)
+  let LNGS_INT = null;
+  let NIS_IDX = new Map();
+  let MED_IDX = new Map();
 
-  let map = null;
-  let streetLayer = null;
-  let satLayer = null;
-  let pointMarker = null;
-  let gpsMarker = null;
-  let gpsLine = null;
+  // Mapa Vista 2 (Punto individual)
+  let map = null, streetLayer = null, satLayer = null;
+  let pointMarker = null, gpsMarker = null, gpsLine = null;
   let currentRec = null;
+  let cameFromNearby = false;
 
-  // ===== UTILIDADES GEODESICAS (WGS84 -> UTM 18S, precisión < 9 mm) =====
+  // Mapa Vista 3 (NIS Cercano)
+  let nearbyMap = null, nearStreetLayer = null, nearSatLayer = null;
+  let nearLayerGroup = null;
+  let lastGps = null;       // { lat, lng, acc }
+  let currentRadius = 30;   // 30, 50 o 100 metros
+
+  // ===== UTILIDADES GEODESICAS =====
   function latLonToUtm18S(latDeg, lonDeg) {
     const a = 6378137.0, f = 1 / 298.257223563, k0 = 0.9996;
     const eSq = f * (2 - f), epSq = eSq / (1 - eSq);
@@ -627,10 +824,10 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    el._t = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  // ===== PARSEO DE UN REGISTRO =====
+  // ===== PARSEO E INDEXADO =====
   function parseRow(idx) {
     const p = ROWS[idx].split('|');
     const lat = Number(p[2]) / 1000000 - 12.1;
@@ -657,32 +854,36 @@
   function addIndex(mapObj, key, idx) {
     if (!key) return;
     const prev = mapObj.get(key);
-    if (prev === undefined) {
-      mapObj.set(key, idx);
-    } else if (typeof prev === 'number') {
-      mapObj.set(key, [prev, idx]);
-    } else {
-      prev.push(idx);
-    }
+    if (prev === undefined) mapObj.set(key, idx);
+    else if (typeof prev === 'number') mapObj.set(key, [prev, idx]);
+    else prev.push(idx);
   }
 
   function buildIndexes() {
     NIS_IDX = new Map();
     MED_IDX = new Map();
-    for (let i = 0; i < ROWS.length; i++) {
+    const n = ROWS.length;
+    LATS_INT = new Int32Array(n);
+    LNGS_INT = new Int32Array(n);
+
+    for (let i = 0; i < n; i++) {
       const line = ROWS[i];
       const p1 = line.indexOf('|');
       const p2 = line.indexOf('|', p1 + 1);
+      const p3 = line.indexOf('|', p2 + 1);
+      const p4 = line.indexOf('|', p3 + 1);
       const nis = line.slice(0, p1);
       const med = line.slice(p1 + 1, p2).toUpperCase();
+      LATS_INT[i] = parseInt(line.slice(p2 + 1, p3), 10);
+      LNGS_INT[i] = parseInt(line.slice(p3 + 1, p4), 10);
       addIndex(NIS_IDX, nis, i);
       if (med && med !== '0') addIndex(MED_IDX, med, i);
     }
     document.getElementById('dbCountBadge').textContent =
-      ROWS.length.toLocaleString('es-PE') + ' suministros cargados';
+      n.toLocaleString('es-PE') + ' suministros cargados';
   }
 
-  // ===== DESCOMPRESION GZIP NATIVA (+ FALLBACK PAKO) =====
+  // ===== DESCOMPRESION GZIP =====
   function base64ToUint8(b64) {
     const bin = atob(b64.trim());
     const len = bin.length;
@@ -697,7 +898,6 @@
       const stream = new Blob([uint8]).stream().pipeThrough(ds);
       return await new Response(stream).text();
     }
-    // Fallback para navegadores antiguos
     await new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js';
@@ -726,7 +926,14 @@
     }
   }
 
-  // ===== MOTOR DE BUSQUEDA ULTRA RAPIDO =====
+  // ===== CONTROL DE VISTAS =====
+  function showOnlyView(viewId) {
+    document.getElementById('homeView').style.display = (viewId === 'homeView') ? 'flex' : 'none';
+    document.getElementById('resultView').classList.toggle('active', viewId === 'resultView');
+    document.getElementById('nearbyView').classList.toggle('active', viewId === 'nearbyView');
+  }
+
+  // ===== MOTOR DE BUSQUEDA NIS / MEDIDOR =====
   function getExactMatches(qRaw) {
     const q = qRaw.trim().toUpperCase().replace(/\s+/g, '');
     if (!q) return [];
@@ -743,14 +950,10 @@
     const results = [];
     const seen = new Set();
 
-    // 1) Coincidencia exacta primero
     for (const idx of getExactMatches(q)) {
       if (!seen.has(idx)) { seen.add(idx); results.push(idx); }
       if (results.length >= limit) return results;
     }
-
-    // 2) Prefijo rápido sobre ROWS
-    const qPipe = '|' + q;
     for (let i = 0; i < ROWS.length; i++) {
       const line = ROWS[i];
       if (line.startsWith(q)) {
@@ -766,8 +969,6 @@
         }
       }
     }
-
-    // 3) Si aún faltan resultados y el texto tiene >= 4 chars, buscar subcadena en medidor
     if (results.length < limit && q.length >= 4) {
       for (let i = 0; i < ROWS.length; i++) {
         const line = ROWS[i];
@@ -783,7 +984,7 @@
     return results;
   }
 
-  // ===== MAPA LEAFLET =====
+  // ===== VISTA 2: MAPA Y FICHA DE PUNTO =====
   function ensureMap() {
     if (map) return;
     map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([-11.98, -76.99], 14);
@@ -795,17 +996,17 @@
     });
   }
 
-  function showRecord(idx, allMatches) {
+  function showRecord(idx, allMatches, fromNearby = false) {
     const rec = parseRow(idx);
     currentRec = rec;
+    cameFromNearby = fromNearby;
 
-    document.getElementById('homeView').style.display = 'none';
-    document.getElementById('resultView').classList.add('active');
+    showOnlyView('resultView');
+    document.getElementById('btnReturnNearby').classList.toggle('hidden', !fromNearby);
     document.getElementById('topInput').value = rec.nis;
     document.getElementById('mainSuggestions').classList.remove('open');
     document.getElementById('topSuggestions').classList.remove('open');
 
-    // Banner si hay múltiples registros para el mismo NIS o Medidor
     const banner = document.getElementById('multiBanner');
     if (allMatches && allMatches.length > 1) {
       banner.innerHTML = '<span>Se encontraron <b>' + allMatches.length + ' registros</b> con ese código:</span>';
@@ -815,7 +1016,7 @@
         btn.type = 'button';
         btn.className = 'multi-chip' + (mIdx === idx ? ' active' : '');
         btn.textContent = '#' + (n + 1) + ' · NIS ' + r.nis + (r.medRaw && r.medRaw !== '0' ? ' (' + r.medRaw + ')' : '');
-        btn.onclick = () => showRecord(mIdx, allMatches);
+        btn.onclick = () => showRecord(mIdx, allMatches, fromNearby);
         banner.appendChild(btn);
       });
       banner.classList.add('show');
@@ -823,7 +1024,6 @@
       banner.classList.remove('show');
     }
 
-    // Llenar Cajetín 2 (Información)
     document.getElementById('fNis').textContent = rec.nis;
     document.getElementById('fMed').textContent = rec.med;
     document.getElementById('fUser').textContent = rec.user;
@@ -834,11 +1034,9 @@
     document.getElementById('fLatLng').textContent = rec.lat.toFixed(6) + ', ' + rec.lng.toFixed(6);
     document.getElementById('fUtm').textContent = rec.x.toFixed(2) + ' E / ' + rec.y.toFixed(2) + ' N';
 
-    // Enlace IR AL LOTE (Google Maps navegación en tiempo real desde ubicación actual)
     const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${rec.lat.toFixed(6)},${rec.lng.toFixed(6)}&travelmode=driving`;
     document.getElementById('btnIrLote').href = navUrl;
 
-    // Enlace WhatsApp
     const waMsg = [
       `*EKEKO 3.0 — UBICACIÓN DE SUMINISTRO*`,
       `• *NIS:* ${rec.nis}`,
@@ -849,7 +1047,6 @@
     ].join('\n');
     document.getElementById('btnWhatsApp').href = 'https://wa.me/?text=' + encodeURIComponent(waMsg);
 
-    // Llenar Cajetín 1 (Plano — SOLO este punto)
     ensureMap();
     if (pointMarker) { map.removeLayer(pointMarker); pointMarker = null; }
     if (gpsLine) { map.removeLayer(gpsLine); gpsLine = null; }
@@ -873,6 +1070,233 @@
       map.setView([rec.lat, rec.lng], 19, { animate: false });
     }, 60);
   }
+
+  // ===== VISTA 3: NIS CERCANO POR GPS (30 m / 50 m / 100 m) =====
+  function ensureNearbyMap() {
+    if (nearbyMap) return;
+    nearbyMap = L.map('nearbyMap', { zoomControl: true, maxZoom: 21 }).setView([-11.98, -76.99], 16);
+    nearStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20, attribution: '&copy; OpenStreetMap'
+    }).addTo(nearbyMap);
+    nearSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 20, attribution: '&copy; Esri'
+    });
+    nearLayerGroup = L.layerGroup().addTo(nearbyMap);
+  }
+
+  function findNearbyRecords(uLat, uLng, radiusMeters) {
+    const uLatInt = Math.round((uLat + 12.1) * 1000000);
+    const uLngInt = Math.round((uLng + 77.1) * 1000000);
+    const dLatInt = Math.ceil((radiusMeters / 111320) * 1000000) + 60;
+    const dLngInt = Math.ceil((radiusMeters / (111320 * Math.cos(uLat * Math.PI / 180))) * 1000000) + 60;
+
+    const minLat = uLatInt - dLatInt, maxLat = uLatInt + dLatInt;
+    const minLng = uLngInt - dLngInt, maxLng = uLngInt + dLngInt;
+
+    const hits = [];
+    const n = LATS_INT.length;
+    for (let i = 0; i < n; i++) {
+      const li = LATS_INT[i];
+      if (li < minLat || li > maxLat) continue;
+      const gi = LNGS_INT[i];
+      if (gi < minLng || gi > maxLng) continue;
+      const lat = li / 1000000 - 12.1;
+      const lng = gi / 1000000 - 77.1;
+      const dist = haversineMeters(uLat, uLng, lat, lng);
+      if (dist <= radiusMeters) {
+        hits.push({ idx: i, dist });
+      }
+    }
+    hits.sort((a, b) => a.dist - b.dist);
+    return hits;
+  }
+
+  function renderNearbyResults() {
+    if (!lastGps) return;
+    const { lat: uLat, lng: uLng, acc } = lastGps;
+    const hits = findNearbyRecords(uLat, uLng, currentRadius);
+    const maxShow = 150;
+    const shown = hits.slice(0, maxShow);
+
+    document.getElementById('nearbyListTitle').textContent = `Suministros en ${currentRadius} m`;
+    document.getElementById('nearbyCountPill').textContent =
+      hits.length === 1 ? '1 encontrado' : `${hits.length} encontrados`;
+
+    const badge = document.getElementById('nearbyGpsBadge');
+    badge.textContent = `GPS: ${uLat.toFixed(5)}, ${uLng.toFixed(5)}${acc ? ' (±' + Math.round(acc) + ' m)' : ''}`;
+    badge.classList.add('show');
+
+    // Pintar mapa de proximidad
+    ensureNearbyMap();
+    nearLayerGroup.clearLayers();
+
+    // Círculo de radio
+    const circle = L.circle([uLat, uLng], {
+      radius: currentRadius,
+      color: '#0f766e',
+      weight: 2,
+      dashArray: '6,6',
+      fillColor: '#14b8a6',
+      fillOpacity: 0.14
+    }).addTo(nearLayerGroup);
+
+    // Pin del trabajador
+    const userIcon = L.divIcon({
+      className: '',
+      html: '<div class="ekeko-pin-wrap"><div class="user-pin-pulse"></div><div class="user-pin-dot"></div></div>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+    L.marker([uLat, uLng], { icon: userIcon, zIndexOffset: 900 })
+      .addTo(nearLayerGroup)
+      .bindTooltip('Tu ubicación', { direction: 'top', offset: [0, -10] });
+
+    // Lista y marcadores de suministros cercanos
+    const listEl = document.getElementById('nearbyList');
+    if (!shown.length) {
+      let extraBtn = '';
+      if (currentRadius < 100) {
+        const nextR = currentRadius === 30 ? 50 : 100;
+        extraBtn = `<button type="button" class="btn-search" style="background:#0f766e" onclick="window.__setNearRadius(${nextR})">Ampliar a ${nextR} m</button>`;
+      }
+      listEl.innerHTML = `
+        <div class="nearby-status">
+          <div>No se encontraron suministros de SJL dentro de <b>${currentRadius} metros</b> de tu ubicación actual.</div>
+          ${extraBtn}
+        </div>`;
+      setTimeout(() => {
+        nearbyMap.invalidateSize();
+        nearbyMap.fitBounds(circle.getBounds(), { padding: [24, 24], maxZoom: 19 });
+      }, 60);
+      return;
+    }
+
+    listEl.innerHTML = '';
+    shown.forEach((item, pos) => {
+      const r = parseRow(item.idx);
+      const distStr = item.dist < 10 ? item.dist.toFixed(1) + ' m' : Math.round(item.dist) + ' m';
+      const distCls = item.dist <= 20 ? '' : (item.dist <= 50 ? 'mid' : 'far');
+
+      // Pin numerado en el mapa
+      const pinIcon = L.divIcon({
+        className: '',
+        html: `<div class="near-pin">${pos + 1}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+      const mk = L.marker([r.lat, r.lng], { icon: pinIcon }).addTo(nearLayerGroup);
+      mk.bindTooltip(`#${pos + 1} · NIS ${r.nis} (${distStr})`, { direction: 'top', offset: [0, -10] });
+      mk.on('click', () => showRecord(item.idx, [item.idx], true));
+
+      // Tarjeta en la lista
+      const card = document.createElement('div');
+      card.className = 'near-card';
+      card.innerHTML = `
+        <div class="near-rank">${pos + 1}</div>
+        <div class="near-info">
+          <div class="near-top">
+            <span class="near-nis">NIS ${r.nis}</span>
+            <span class="near-dist ${distCls}">${distStr}</span>
+          </div>
+          <div class="near-med">Medidor: ${r.med}</div>
+          <div class="near-addr">${r.calle} (Mz ${r.mz}, Lt ${r.lt}) · ${r.loc}</div>
+          <div class="near-addr" style="color:#334155;font-weight:600;">${r.user}</div>
+        </div>
+      `;
+      card.onclick = () => showRecord(item.idx, [item.idx], true);
+      listEl.appendChild(card);
+    });
+
+    if (hits.length > maxShow) {
+      const note = document.createElement('div');
+      note.style.cssText = 'padding:10px 16px;font-size:12px;color:#64748b;text-align:center;background:#f8fafc;';
+      note.textContent = `Mostrando los ${maxShow} suministros más cercanos de ${hits.length} en ${currentRadius} m.`;
+      listEl.appendChild(note);
+    }
+
+    setTimeout(() => {
+      nearbyMap.invalidateSize();
+      nearbyMap.fitBounds(circle.getBounds(), { padding: [26, 26], maxZoom: 19 });
+    }, 60);
+  }
+
+  function setNearbyRadius(r) {
+    currentRadius = r;
+    document.querySelectorAll('.rad-pill').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.radius) === r);
+    });
+    if (lastGps) renderNearbyResults();
+  }
+  window.__setNearRadius = setNearbyRadius;
+
+  function requestGpsForNearby() {
+    showOnlyView('nearbyView');
+    ensureNearbyMap();
+    const listEl = document.getElementById('nearbyList');
+    listEl.innerHTML = '<div class="nearby-status">Obteniendo tu ubicación GPS de alta precisión...</div>';
+    document.getElementById('nearbyCountPill').textContent = 'Buscando...';
+
+    if (!navigator.geolocation) {
+      listEl.innerHTML = '<div class="nearby-status" style="color:#dc2626;">Tu navegador no soporta geolocalización GPS.</div>';
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        lastGps = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          acc: pos.coords.accuracy
+        };
+        renderNearbyResults();
+      },
+      (err) => {
+        let msg = 'No se pudo obtener tu ubicación GPS.';
+        if (err.code === 1) msg = 'Permiso de ubicación denegado. Activa el GPS y permite el acceso en tu navegador.';
+        else if (err.code === 2) msg = 'Señal GPS no disponible en este momento. Intenta en un lugar abierto.';
+        else if (err.code === 3) msg = 'Tiempo de espera agotado al buscar señal GPS.';
+        listEl.innerHTML = `
+          <div class="nearby-status" style="color:#dc2626;">
+            <div>${msg}</div>
+            <button type="button" class="btn-search" style="background:#0f766e" onclick="document.getElementById('btnRefreshGps').click()">Reintentar GPS</button>
+          </div>`;
+        document.getElementById('nearbyCountPill').textContent = 'Sin GPS';
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+
+  // Eventos Vista 3 (NIS Cercano)
+  document.getElementById('btnOpenNearby').onclick = requestGpsForNearby;
+  document.getElementById('btnRefreshGps').onclick = requestGpsForNearby;
+  document.getElementById('btnBackFromNearby').onclick = () => {
+    showOnlyView('homeView');
+    document.getElementById('mainInput').focus();
+  };
+  document.getElementById('btnReturnNearby').onclick = () => {
+    showOnlyView('nearbyView');
+    setTimeout(() => { if (nearbyMap) nearbyMap.invalidateSize(); }, 60);
+  };
+  document.querySelectorAll('.rad-pill').forEach(btn => {
+    btn.addEventListener('click', () => setNearbyRadius(Number(btn.dataset.radius)));
+  });
+  document.getElementById('btnNearStreet').onclick = () => {
+    ensureNearbyMap();
+    if (nearbyMap.hasLayer(nearSatLayer)) nearbyMap.removeLayer(nearSatLayer);
+    if (!nearbyMap.hasLayer(nearStreetLayer)) nearStreetLayer.addTo(nearbyMap);
+    document.getElementById('btnNearStreet').classList.add('active');
+    document.getElementById('btnNearSat').classList.remove('active');
+  };
+  document.getElementById('btnNearSat').onclick = () => {
+    ensureNearbyMap();
+    if (nearbyMap.hasLayer(nearStreetLayer)) nearbyMap.removeLayer(nearStreetLayer);
+    if (!nearbyMap.hasLayer(nearSatLayer)) nearSatLayer.addTo(nearbyMap);
+    document.getElementById('btnNearSat').classList.add('active');
+    document.getElementById('btnNearStreet').classList.remove('active');
+  };
+  document.getElementById('btnNearCenter').onclick = () => {
+    if (nearbyMap && lastGps) nearbyMap.setView([lastGps.lat, lastGps.lng], 19, { animate: true });
+  };
 
   // ===== INTERACCION DE BUSCADORES =====
   function bindSearch(inputEl, sugEl, btnEl, feedbackEl) {
@@ -906,7 +1330,7 @@
           </div>
           <div class="sug-sub">${r.loc} · ${r.calle} (Mz ${r.mz} Lt ${r.lt}) — ${r.user}</div>
         `;
-        div.onclick = () => showRecord(idx, [idx]);
+        div.onclick = () => showRecord(idx, [idx], false);
         sugEl.appendChild(div);
       });
       sugEl.classList.add('open');
@@ -917,12 +1341,12 @@
       if (!q) return;
       const exact = getExactMatches(q);
       if (exact.length) {
-        showRecord(exact[0], exact);
+        showRecord(exact[0], exact, false);
         return;
       }
       const partial = getSuggestions(q, 5);
       if (partial.length === 1) {
-        showRecord(partial[0], partial);
+        showRecord(partial[0], partial, false);
       } else if (partial.length > 1) {
         renderSug();
         if (feedbackEl) feedbackEl.textContent = 'Selecciona el suministro exacto de la lista.';
@@ -971,8 +1395,7 @@
   };
 
   document.getElementById('btnBackHome').onclick = () => {
-    document.getElementById('resultView').classList.remove('active');
-    document.getElementById('homeView').style.display = 'flex';
+    showOnlyView('homeView');
     const inp = document.getElementById('mainInput');
     inp.value = '';
     document.getElementById('btnClearMain').classList.remove('show');
@@ -980,7 +1403,7 @@
     inp.focus();
   };
 
-  // ===== CONTROLES DEL MAPA =====
+  // ===== CONTROLES DEL MAPA (VISTA 2) =====
   document.getElementById('btnLayerStreet').onclick = () => {
     ensureMap();
     if (map.hasLayer(satLayer)) map.removeLayer(satLayer);
@@ -1083,7 +1506,6 @@
     reader.readAsArrayBuffer(file);
   });
 
-  // Iniciar carga
   setTimeout(bootDatabase, 40);
 })();
 </script>
