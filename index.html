@@ -484,6 +484,106 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+
+  /* ===== SUMINISTROS A 50 M DEL PUNTO BUSCADO ===== */
+  .surround-box {
+    margin-top: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+  }
+  .surround-head {
+    padding: 10px 12px;
+    background: #f0f9ff;
+    border-bottom: 1px solid #bae6fd;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .surround-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0c4a6e;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .surround-count {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0369a1;
+    background: #ffffff;
+    border: 1px solid #bae6fd;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .btn-copy-surround {
+    border: 1px solid #7dd3fc;
+    background: #fff;
+    color: #0369a1;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .btn-copy-surround:hover { background: #e0f2fe; }
+  .surround-table-wrap {
+    max-height: 230px;
+    overflow-y: auto;
+  }
+  .surround-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .surround-table thead th {
+    position: sticky;
+    top: 0;
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    z-index: 2;
+  }
+  .surround-table tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .surround-table tbody tr {
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .surround-table tbody tr:hover {
+    background: #f0f9ff;
+  }
+  .surround-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .td-nis { font-weight: 800; color: #0c4a6e; }
+  .td-med { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; }
+  .surround-empty {
+    padding: 14px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
   @media (max-width: 900px) {
     .main-grid { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
     .map-stage { min-height: 310px; }
@@ -695,6 +795,20 @@
             </button>
           </div>
         </div>
+
+        <!-- SUMINISTROS DETECTADOS A 50 M A LA REDONDA -->
+        <div class="surround-box">
+          <div class="surround-head">
+            <div class="surround-title">
+              Suministros a 50 m
+              <span id="surroundCount" class="surround-count">0</span>
+            </div>
+            <button id="btnCopySurround" class="btn-copy-surround" type="button">Copiar lista</button>
+          </div>
+          <div id="surroundWrap" class="surround-table-wrap">
+            <div class="surround-empty">Buscando suministros cercanos...</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -780,6 +894,7 @@
   let map = null, streetLayer = null, satLayer = null;
   let pointMarker = null, gpsMarker = null, gpsLine = null;
   let currentRec = null;
+  let currentSurround = [];
   let cameFromNearby = false;
 
   // Mapa Vista 3 (NIS Cercano)
@@ -1065,10 +1180,56 @@
       { permanent: true, direction: 'top', offset: [0, -14], className: 'ekeko-tooltip' }
     );
 
+    renderPointSurroundings(rec);
+
     setTimeout(() => {
       map.invalidateSize();
       map.setView([rec.lat, rec.lng], 19, { animate: false });
     }, 60);
+  }
+
+  function renderPointSurroundings(rec) {
+    const wrap = document.getElementById('surroundWrap');
+    const countEl = document.getElementById('surroundCount');
+    const hits = findNearbyRecords(rec.lat, rec.lng, 50).filter(h => h.idx !== rec.idx);
+    currentSurround = hits.map(h => parseRow(h.idx));
+    countEl.textContent = currentSurround.length;
+
+    if (!currentSurround.length) {
+      wrap.innerHTML = '<div class="surround-empty">No se detectaron otros suministros en 50 m a la redonda.</div>';
+      return;
+    }
+
+    const rowsHtml = currentSurround.map((r) => {
+      const medTxt = (r.medRaw && r.medRaw !== '0') ? r.medRaw : 'S/M';
+      return `<tr data-idx="${r.idx}" title="Tocar para ver este suministro">
+        <td class="td-nis">${r.nis}</td>
+        <td class="td-med">${medTxt}</td>
+        <td>${r.mz}</td>
+        <td>${r.lt}</td>
+      </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <table class="surround-table">
+        <thead>
+          <tr>
+            <th>NIS</th>
+            <th>Medidor</th>
+            <th>Mz</th>
+            <th>Lote</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+
+    wrap.querySelectorAll('tbody tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const targetIdx = Number(tr.dataset.idx);
+        showRecord(targetIdx, [targetIdx], cameFromNearby);
+      });
+    });
   }
 
   // ===== VISTA 3: NIS CERCANO POR GPS (30 m / 50 m / 100 m) =====
@@ -1458,6 +1619,24 @@
     try {
       await navigator.clipboard.writeText(txt);
       showToast('Ficha copiada al portapapeles');
+    } catch {
+      showToast('No se pudo copiar automáticamente');
+    }
+  };
+
+  document.getElementById('btnCopySurround').onclick = async () => {
+    if (!currentRec || !currentSurround.length) {
+      showToast('No hay suministros en 50 m para copiar');
+      return;
+    }
+    const header = `EKEKO 3.0 — Suministros a 50 m del NIS ${currentRec.nis} (${currentSurround.length} encontrados)\nNIS\tMEDIDOR\tMZ\tLOTE`;
+    const body = currentSurround.map(r => {
+      const medTxt = (r.medRaw && r.medRaw !== '0') ? r.medRaw : 'S/M';
+      return `${r.nis}\t${medTxt}\t${r.mz}\t${r.lt}`;
+    }).join('\n');
+    try {
+      await navigator.clipboard.writeText(header + '\n' + body);
+      showToast(`Lista copiada (${currentSurround.length} suministros)`);
     } catch {
       showToast('No se pudo copiar automáticamente');
     }
