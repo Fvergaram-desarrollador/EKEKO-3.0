@@ -400,7 +400,7 @@
 
   /* ACTION ZONE (IR AL LOTE) */
   .action-zone {
-    margin-top: auto; padding-top: 4px;
+    margin-top: 4px; padding-top: 2px;
     display: flex; flex-direction: column; gap: 10px;
   }
   .btn-ir-lote {
@@ -536,7 +536,7 @@
   }
   .btn-copy-surround:hover { background: #e0f2fe; }
   .surround-table-wrap {
-    max-height: 230px;
+    max-height: 270px;
     overflow-y: auto;
   }
   .surround-table {
@@ -574,8 +574,83 @@
   .surround-table tbody tr:last-child td {
     border-bottom: none;
   }
-  .td-nis { font-weight: 800; color: #0c4a6e; }
-  .td-med { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #334155; }
+  .surround-table tbody tr.selected {
+    background: #dbeafe !important;
+    box-shadow: inset 4px 0 0 #2563eb;
+  }
+  .surround-table tbody tr.selected td {
+    color: #1e3a8a;
+  }
+  .td-rank {
+    width: 30px;
+    text-align: center;
+  }
+  .rank-dot {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+  .surround-table tbody tr.selected .rank-dot {
+    background: #1d4ed8;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+  }
+  .td-nis { font-weight: 800; color: #0c4a6e; white-space: nowrap; }
+  .td-med { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #334155; white-space: nowrap; }
+  .td-dist { white-space: nowrap; text-align: right; }
+  .dist-pill {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .surround-table tbody tr.selected .dist-pill {
+    background: #2563eb;
+    color: #fff;
+    border-color: #1d4ed8;
+  }
+  .btn-open-row {
+    border: none;
+    background: transparent;
+    color: #0284c7;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 6px;
+    margin-left: 3px;
+    vertical-align: middle;
+  }
+  .btn-open-row:hover { background: #bae6fd; color: #0c4a6e; }
+  .surround-pin {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    border: 2.5px solid #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.42);
+    transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+  }
+  .surround-pin.active {
+    background: #1d4ed8;
+    border-color: #fde047;
+    transform: scale(1.28);
+    box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.35), 0 4px 12px rgba(15, 23, 42, 0.5);
+  }
   .surround-empty {
     padding: 14px;
     text-align: center;
@@ -893,6 +968,9 @@
   // Mapa Vista 2 (Punto individual)
   let map = null, streetLayer = null, satLayer = null;
   let pointMarker = null, gpsMarker = null, gpsLine = null;
+  let surroundLayerGroup = null;
+  let surroundMarkers = [];
+  let selectedSurroundPos = -1;
   let currentRec = null;
   let currentSurround = [];
   let cameFromNearby = false;
@@ -1109,6 +1187,7 @@
     satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 20, attribution: '&copy; Esri'
     });
+    surroundLayerGroup = L.layerGroup().addTo(map);
   }
 
   function showRecord(idx, allMatches, fromNearby = false) {
@@ -1174,7 +1253,7 @@
       iconAnchor: [14, 14]
     });
 
-    pointMarker = L.marker([rec.lat, rec.lng], { icon }).addTo(map);
+    pointMarker = L.marker([rec.lat, rec.lng], { icon, zIndexOffset: 1000 }).addTo(map);
     pointMarker.bindTooltip(
       `NIS ${rec.nis}${rec.medRaw && rec.medRaw !== '0' ? ' · ' + rec.medRaw : ''}`,
       { permanent: true, direction: 'top', offset: [0, -14], className: 'ekeko-tooltip' }
@@ -1184,15 +1263,76 @@
 
     setTimeout(() => {
       map.invalidateSize();
-      map.setView([rec.lat, rec.lng], 19, { animate: false });
+      const targetZoom = currentSurround.length ? 18 : 19;
+      map.setView([rec.lat, rec.lng], targetZoom, { animate: false });
     }, 60);
+  }
+
+  function formatMeters(d) {
+    if (d < 0.5) return '< 1 m';
+    return Math.round(d) + ' m';
+  }
+
+  function selectSurroundItem(pos, scrollTable = true, panMap = false) {
+    const wrap = document.getElementById('surroundWrap');
+    selectedSurroundPos = pos;
+
+    // Quitar sombreado previo y resaltar nueva fila
+    wrap.querySelectorAll('tbody tr').forEach((tr, i) => {
+      const isSel = (i === pos);
+      tr.classList.toggle('selected', isSel);
+      if (isSel && scrollTable) {
+        tr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+
+    // Resaltar punto azul correspondiente en el mapa
+    surroundMarkers.forEach((mk, i) => {
+      const el = mk.getElement();
+      const dot = el ? el.querySelector('.surround-pin') : null;
+      if (dot) dot.classList.toggle('active', i === pos);
+      mk.setZIndexOffset(i === pos ? 800 : 100);
+      if (i === pos) {
+        mk.openTooltip();
+        if (panMap && map) {
+          map.panTo(mk.getLatLng(), { animate: true });
+        }
+      } else {
+        mk.closeTooltip();
+      }
+    });
   }
 
   function renderPointSurroundings(rec) {
     const wrap = document.getElementById('surroundWrap');
     const countEl = document.getElementById('surroundCount');
+
+    if (surroundLayerGroup) surroundLayerGroup.clearLayers();
+    surroundMarkers = [];
+    selectedSurroundPos = -1;
+
+    // Círculo de referencia de 50 m alrededor del punto buscado
+    if (surroundLayerGroup) {
+      L.circle([rec.lat, rec.lng], {
+        radius: 50,
+        color: '#2563eb',
+        weight: 1.5,
+        dashArray: '5,6',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.06,
+        interactive: false
+      }).addTo(surroundLayerGroup);
+    }
+
+    // Buscar y ordenar por orden de cercanía (findNearbyRecords ya ordena a.dist - b.dist)
     const hits = findNearbyRecords(rec.lat, rec.lng, 50).filter(h => h.idx !== rec.idx);
-    currentSurround = hits.map(h => parseRow(h.idx));
+    currentSurround = hits.map((h, i) => {
+      const parsed = parseRow(h.idx);
+      parsed.dist = h.dist;
+      parsed.distStr = formatMeters(h.dist);
+      parsed.rank = i + 1;
+      return parsed;
+    });
     countEl.textContent = currentSurround.length;
 
     if (!currentSurround.length) {
@@ -1200,13 +1340,36 @@
       return;
     }
 
-    const rowsHtml = currentSurround.map((r) => {
+    // Dibujar puntos azules ordenados por cercanía en el plano
+    currentSurround.forEach((r, pos) => {
       const medTxt = (r.medRaw && r.medRaw !== '0') ? r.medRaw : 'S/M';
-      return `<tr data-idx="${r.idx}" title="Tocar para ver este suministro">
-        <td class="td-nis">${r.nis}</td>
+      const blueIcon = L.divIcon({
+        className: '',
+        html: `<div class="surround-pin">${r.rank}</div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+      });
+      const mk = L.marker([r.lat, r.lng], { icon: blueIcon, zIndexOffset: 100 }).addTo(surroundLayerGroup);
+      mk.bindTooltip(`#${r.rank} · NIS ${r.nis} (${medTxt}) · ${r.distStr}`, {
+        direction: 'top',
+        offset: [0, -10]
+      });
+      mk.on('click', () => {
+        selectSurroundItem(pos, true, false);
+      });
+      surroundMarkers.push(mk);
+    });
+
+    // Construir tabla ordenada por cercanía con metrado
+    const rowsHtml = currentSurround.map((r, pos) => {
+      const medTxt = (r.medRaw && r.medRaw !== '0') ? r.medRaw : 'S/M';
+      return `<tr data-pos="${pos}" data-idx="${r.idx}" title="Clic: ubicar punto azul · Botón ↗: abrir ficha">
+        <td class="td-rank"><span class="rank-dot">${r.rank}</span></td>
+        <td class="td-nis">${r.nis}<button type="button" class="btn-open-row" data-open-idx="${r.idx}" title="Abrir ficha de este NIS">&#8599;</button></td>
         <td class="td-med">${medTxt}</td>
         <td>${r.mz}</td>
         <td>${r.lt}</td>
+        <td class="td-dist"><span class="dist-pill">${r.distStr}</span></td>
       </tr>`;
     }).join('');
 
@@ -1214,20 +1377,31 @@
       <table class="surround-table">
         <thead>
           <tr>
+            <th style="text-align:center;">#</th>
             <th>NIS</th>
             <th>Medidor</th>
             <th>Mz</th>
             <th>Lote</th>
+            <th style="text-align:right;">Dist.</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     `;
+    wrap.scrollTop = 0;
 
+    // Clic en fila: sombrear fila y señalar punto azul en el mapa
     wrap.querySelectorAll('tbody tr').forEach(tr => {
-      tr.addEventListener('click', () => {
-        const targetIdx = Number(tr.dataset.idx);
-        showRecord(targetIdx, [targetIdx], cameFromNearby);
+      tr.addEventListener('click', (e) => {
+        const openBtn = e.target.closest('.btn-open-row');
+        if (openBtn) {
+          e.stopPropagation();
+          const targetIdx = Number(openBtn.dataset.openIdx);
+          showRecord(targetIdx, [targetIdx], cameFromNearby);
+          return;
+        }
+        const pos = Number(tr.dataset.pos);
+        selectSurroundItem(pos, false, true);
       });
     });
   }
@@ -1629,10 +1803,10 @@
       showToast('No hay suministros en 50 m para copiar');
       return;
     }
-    const header = `EKEKO 3.0 — Suministros a 50 m del NIS ${currentRec.nis} (${currentSurround.length} encontrados)\nNIS\tMEDIDOR\tMZ\tLOTE`;
+    const header = `EKEKO 3.0 — Suministros a 50 m del NIS ${currentRec.nis} (${currentSurround.length} encontrados)\n#\tNIS\tMEDIDOR\tMZ\tLOTE\tDISTANCIA`;
     const body = currentSurround.map(r => {
       const medTxt = (r.medRaw && r.medRaw !== '0') ? r.medRaw : 'S/M';
-      return `${r.nis}\t${medTxt}\t${r.mz}\t${r.lt}`;
+      return `${r.rank}\t${r.nis}\t${medTxt}\t${r.mz}\t${r.lt}\t${r.distStr}`;
     }).join('\n');
     try {
       await navigator.clipboard.writeText(header + '\n' + body);
