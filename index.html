@@ -1375,44 +1375,78 @@
   }
 
   // ===== VISTA 2: MAPA Y FICHA DE PUNTO =====
-  function buildResilientStreetLayer() {
-    const providers = [
-      {
-        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        opts: { subdomains: 'abcd', maxNativeZoom: 20, maxZoom: 21, attribution: '&copy; OpenStreetMap &copy; CARTO' }
-      },
-      {
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-        opts: { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri' }
-      },
-      {
-        url: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
-        opts: { maxNativeZoom: 20, maxZoom: 21, attribution: '&copy; Google Maps' }
-      }
-    ];
+  function buildResilientTileGroup(providers) {
+    const group = L.layerGroup();
     let pIdx = 0;
-    let errCount = 0;
-    const layer = L.tileLayer(providers[0].url, providers[0].opts);
-    layer.on('tileerror', () => {
-      errCount++;
-      if (errCount >= 3 && pIdx < providers.length - 1) {
-        pIdx++;
-        errCount = 0;
-        layer.options.maxNativeZoom = providers[pIdx].opts.maxNativeZoom;
-        layer.setUrl(providers[pIdx].url);
+
+    function mountProvider(idx) {
+      group.clearLayers();
+      let localErr = 0;
+      let switched = false;
+      const spec = providers[idx];
+      const subLayers = spec.layers.map(def => L.tileLayer(def.url, def.opts));
+      const primary = subLayers[0];
+      primary.on('tileerror', () => {
+        if (switched || idx !== pIdx) return;
+        localErr++;
+        if (localErr >= 3 && pIdx < providers.length - 1) {
+          switched = true;
+          primary.off('tileerror');
+          pIdx++;
+          mountProvider(pIdx);
+        }
+      });
+      subLayers.forEach(tl => group.addLayer(tl));
+    }
+
+    mountProvider(0);
+    return group;
+  }
+
+  function buildResilientStreetLayer() {
+    return buildResilientTileGroup([
+      {
+        layers: [{
+          url: 'https://mt{s}.google.com/vt/lyrs=m&hl=es&x={x}&y={y}&z={z}',
+          opts: { subdomains: '0123', maxNativeZoom: 20, maxZoom: 21, attribution: '&copy; Google Maps' }
+        }]
+      },
+      {
+        layers: [{
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+          opts: { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri · ArcGIS' }
+        }]
+      },
+      {
+        layers: [{
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+          opts: { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri · Topo' }
+        }]
       }
-    });
-    return layer;
+    ]);
   }
 
   function buildHybridSatLayer() {
-    const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri'
-    });
-    const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-      maxNativeZoom: 19, maxZoom: 21, opacity: 0.85
-    });
-    return L.layerGroup([imagery, labels]);
+    return buildResilientTileGroup([
+      {
+        layers: [{
+          url: 'https://mt{s}.google.com/vt/lyrs=y&hl=es&x={x}&y={y}&z={z}',
+          opts: { subdomains: '0123', maxNativeZoom: 20, maxZoom: 21, attribution: '&copy; Google Maps Satélite' }
+        }]
+      },
+      {
+        layers: [
+          {
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            opts: { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri' }
+          },
+          {
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+            opts: { maxNativeZoom: 19, maxZoom: 21, opacity: 0.85 }
+          }
+        ]
+      }
+    ]);
   }
 
   function ensureMap() {
