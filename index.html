@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <title>EKEKO 3.0 — Buscador de Suministros y NIS Cercano (SJL)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -659,6 +660,168 @@
     font-weight: 600;
   }
 
+
+  /* ===== CAJETIN INSERTAR UBICACION (OFICINA / ESCRITORIO) ===== */
+  .loc-card {
+    width: 100%;
+    margin-top: 14px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 18px;
+    padding: 14px 16px 15px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .loc-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .loc-card-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #1e3a8a;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .loc-card-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  .loc-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 6px 6px 6px 12px;
+    transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+  }
+  .loc-input-row:focus-within {
+    background: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+  .loc-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 6px 2px;
+  }
+  .loc-input::placeholder {
+    color: rgba(100, 116, 139, 0.52);
+    font-weight: 500;
+  }
+  .btn-loc-go {
+    border: none;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  }
+  .btn-loc-go:hover { box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35); }
+  .btn-loc-go:active { transform: scale(0.97); }
+  .loc-hint {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .loc-feedback {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--danger);
+    line-height: 1.35;
+    display: none;
+  }
+  .loc-feedback.show { display: block; }
+
+  /* BARRA RAPIDA DE INSERTAR UBICACION EN VISTA 3 */
+  .nearby-loc-strip {
+    background: #f0fdfa;
+    border-bottom: 1px solid #99f6e4;
+    padding: 8px 16px;
+  }
+  .nearby-loc-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .nearby-loc-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0f766e;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .nearby-loc-form {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid #5eead4;
+    border-radius: 999px;
+    padding: 3px 4px 3px 12px;
+  }
+  .nearby-loc-form:focus-within {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+  }
+  .nearby-loc-form input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 4px 2px;
+  }
+  .nearby-loc-form input::placeholder {
+    color: rgba(100, 116, 139, 0.55);
+    font-weight: 500;
+  }
+  .nearby-loc-form button {
+    border: none;
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .nearby-loc-form button:hover { background: #115e59; }
+
   @media (max-width: 900px) {
     .main-grid { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
     .map-stage { min-height: 310px; }
@@ -721,6 +884,28 @@
           <span class="nearby-home-sub">Ubica suministros a 30 m, 50 m o 100 m de tu posición actual</span>
         </span>
       </button>
+    </div>
+
+    <!-- CAJETIN INSERTAR UBICACION (ENLACE GOOGLE MAPS / COORDENADAS) -->
+    <div class="loc-card">
+      <div class="loc-card-head">
+        <span class="loc-card-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          Insertar ubicación
+        </span>
+        <span class="loc-card-badge">Oficina · 30 / 50 / 100 m</span>
+      </div>
+      <div class="loc-input-row">
+        <input id="locInput" class="loc-input" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Pega enlace Google Maps o lat, lng (ej. maps?q=-11.976848,-77.002393)"
+               aria-label="Insertar ubicación por enlace o coordenadas" />
+        <button id="btnClearLoc" class="btn-clear" type="button" title="Limpiar">&times;</button>
+        <button id="btnGoLoc" class="btn-loc-go" type="button">Ubicar</button>
+      </div>
+      <div class="loc-hint">Pega el enlace enviado por WhatsApp o coordenadas decimales para ver los suministros cercanos.</div>
+      <div id="locFeedback" class="loc-feedback"></div>
     </div>
 
     <div id="mainFeedback" class="search-feedback"></div>
@@ -911,6 +1096,18 @@
       </button>
     </div>
   </header>
+
+  <div class="nearby-loc-strip">
+    <div class="nearby-loc-inner">
+      <span class="nearby-loc-label">Insertar ubicación:</span>
+      <div class="nearby-loc-form">
+        <input id="nearbyLocInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Pega otro enlace Google Maps o coordenadas (-11.976848, -77.002393)"
+               aria-label="Insertar nueva ubicación" />
+        <button id="btnNearbyLocGo" type="button">Ubicar</button>
+      </div>
+    </div>
+  </div>
 
   <div class="main-grid">
     <!-- CAJETIN 1: MAPA DE PROXIMIDAD -->
@@ -1178,15 +1375,51 @@
   }
 
   // ===== VISTA 2: MAPA Y FICHA DE PUNTO =====
+  function buildResilientStreetLayer() {
+    const providers = [
+      {
+        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        opts: { subdomains: 'abcd', maxNativeZoom: 20, maxZoom: 21, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+      },
+      {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        opts: { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri' }
+      },
+      {
+        url: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+        opts: { maxNativeZoom: 20, maxZoom: 21, attribution: '&copy; Google Maps' }
+      }
+    ];
+    let pIdx = 0;
+    let errCount = 0;
+    const layer = L.tileLayer(providers[0].url, providers[0].opts);
+    layer.on('tileerror', () => {
+      errCount++;
+      if (errCount >= 3 && pIdx < providers.length - 1) {
+        pIdx++;
+        errCount = 0;
+        layer.options.maxNativeZoom = providers[pIdx].opts.maxNativeZoom;
+        layer.setUrl(providers[pIdx].url);
+      }
+    });
+    return layer;
+  }
+
+  function buildHybridSatLayer() {
+    const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; Esri'
+    });
+    const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+      maxNativeZoom: 19, maxZoom: 21, opacity: 0.85
+    });
+    return L.layerGroup([imagery, labels]);
+  }
+
   function ensureMap() {
     if (map) return;
     map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([-11.98, -76.99], 14);
-    streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 20, attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
-    satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 20, attribution: '&copy; Esri'
-    });
+    streetLayer = buildResilientStreetLayer().addTo(map);
+    satLayer = buildHybridSatLayer();
     surroundLayerGroup = L.layerGroup().addTo(map);
   }
 
@@ -1410,12 +1643,8 @@
   function ensureNearbyMap() {
     if (nearbyMap) return;
     nearbyMap = L.map('nearbyMap', { zoomControl: true, maxZoom: 21 }).setView([-11.98, -76.99], 16);
-    nearStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 20, attribution: '&copy; OpenStreetMap'
-    }).addTo(nearbyMap);
-    nearSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 20, attribution: '&copy; Esri'
-    });
+    nearStreetLayer = buildResilientStreetLayer().addTo(nearbyMap);
+    nearSatLayer = buildHybridSatLayer();
     nearLayerGroup = L.layerGroup().addTo(nearbyMap);
   }
 
@@ -1457,9 +1686,13 @@
     document.getElementById('nearbyCountPill').textContent =
       hits.length === 1 ? '1 encontrado' : `${hits.length} encontrados`;
 
+    const isLink = lastGps.source === 'link';
     const badge = document.getElementById('nearbyGpsBadge');
-    badge.textContent = `GPS: ${uLat.toFixed(5)}, ${uLng.toFixed(5)}${acc ? ' (±' + Math.round(acc) + ' m)' : ''}`;
+    badge.textContent = isLink
+      ? `Ubicación insertada: ${uLat.toFixed(6)}, ${uLng.toFixed(6)}`
+      : `GPS: ${uLat.toFixed(5)}, ${uLng.toFixed(5)}${acc ? ' (±' + Math.round(acc) + ' m)' : ''}`;
     badge.classList.add('show');
+    document.getElementById('btnNearCenter').textContent = isLink ? 'Punto' : 'Mi posición';
 
     // Pintar mapa de proximidad
     ensureNearbyMap();
@@ -1484,7 +1717,7 @@
     });
     L.marker([uLat, uLng], { icon: userIcon, zIndexOffset: 900 })
       .addTo(nearLayerGroup)
-      .bindTooltip('Tu ubicación', { direction: 'top', offset: [0, -10] });
+      .bindTooltip(isLink ? 'Ubicación insertada' : 'Tu ubicación', { direction: 'top', offset: [0, -10] });
 
     // Lista y marcadores de suministros cercanos
     const listEl = document.getElementById('nearbyList');
@@ -1496,7 +1729,7 @@
       }
       listEl.innerHTML = `
         <div class="nearby-status">
-          <div>No se encontraron suministros de SJL dentro de <b>${currentRadius} metros</b> de tu ubicación actual.</div>
+          <div>No se encontraron suministros de SJL dentro de <b>${currentRadius} metros</b> de ${isLink ? 'la ubicación insertada' : 'tu ubicación actual'}.</div>
           ${extraBtn}
         </div>`;
       setTimeout(() => {
@@ -1581,7 +1814,8 @@
         lastGps = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
-          acc: pos.coords.accuracy
+          acc: pos.coords.accuracy,
+          source: 'gps'
         };
         renderNearbyResults();
       },
@@ -1632,6 +1866,169 @@
   document.getElementById('btnNearCenter').onclick = () => {
     if (nearbyMap && lastGps) nearbyMap.setView([lastGps.lat, lastGps.lng], 19, { animate: true });
   };
+
+  // ===== INSERTAR UBICACION (ENLACE GOOGLE MAPS / COORDENADAS) =====
+  function parseLocationInput(rawText) {
+    if (!rawText) return { error: 'Pega un enlace de Google Maps o las coordenadas.' };
+    let text = rawText.trim();
+    try { text = decodeURIComponent(text); } catch {}
+
+    // Detectar enlaces acortados que no incluyen coordenadas en el texto
+    if (/(?:maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(text) && !/-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}/.test(text)) {
+      return {
+        error: 'Enlace acortado (maps.app.goo.gl): ábrelo primero en una pestaña y copia la dirección completa de la barra (con los números de coordenadas), o pega directamente las coordenadas (ej. -11.976848, -77.002393).'
+      };
+    }
+
+    let lat = null, lng = null;
+
+    // 1. Formato exacto de pin en Google Maps: !3dLAT!4dLNG
+    let m = text.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+    if (m) {
+      lat = parseFloat(m[1]);
+      lng = parseFloat(m[2]);
+    }
+
+    // 2. Parámetros de consulta: ?q=LAT,LNG | query=LAT,LNG | ll=LAT,LNG | center=LAT,LNG | destination=LAT,LNG
+    if (lat === null) {
+      m = text.match(/[?&#\/](?:q|query|ll|sll|center|destination|daddr)=?\s*(?:loc:)?(-?\d{1,2}\.\d+)\s*[,+\s]\s*(-?\d{1,3}\.\d+)/i);
+      if (m) {
+        lat = parseFloat(m[1]);
+        lng = parseFloat(m[2]);
+      }
+    }
+
+    // 3. Formato de vista Google Maps: @LAT,LNG
+    if (lat === null) {
+      m = text.match(/@(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+      if (m) {
+        lat = parseFloat(m[1]);
+        lng = parseFloat(m[2]);
+      }
+    }
+
+    // 4. Formato grados/minutos/segundos (DMS): 11°58'36.7"S 77°00'08.6"W
+    if (lat === null) {
+      const dmsRe = /(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’′]\s*(\d{1,2}(?:\.\d+)?)\s*["”″]?\s*([NSns])\s*[,;\s]+\s*(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’′]\s*(\d{1,2}(?:\.\d+)?)\s*["”″]?\s*([EWWOewwo])/;
+      m = text.match(dmsRe);
+      if (m) {
+        lat = parseFloat(m[1]) + parseFloat(m[2]) / 60 + parseFloat(m[3]) / 3600;
+        if (m[4].toUpperCase() === 'S') lat = -lat;
+        lng = parseFloat(m[5]) + parseFloat(m[6]) / 60 + parseFloat(m[7]) / 3600;
+        if (m[8].toUpperCase() === 'W' || m[8].toUpperCase() === 'O') lng = -lng;
+      }
+    }
+
+    // 5. Coordenadas decimales directas en cualquier parte del texto: -11.976848, -77.002393
+    if (lat === null) {
+      m = text.match(/(-?\d{1,3}\.\d{3,})\s*[,;\s\/|]+\s*(-?\d{1,3}\.\d{3,})/);
+      if (m) {
+        lat = parseFloat(m[1]);
+        lng = parseFloat(m[2]);
+      }
+    }
+
+    if (lat === null || lng === null || isNaN(lat) || isNaN(lng)) {
+      return {
+        error: 'No se reconocieron coordenadas válidas. Ejemplo válido: https://www.google.com/maps?q=-11.976848,-77.002393 o -11.976848, -77.002393'
+      };
+    }
+
+    // Auto-corregir si el usuario pegó longitud primero y latitud después (ej. -77.00, -11.97)
+    let swapped = false;
+    if (Math.abs(lat) > 60 && Math.abs(lng) < 25) {
+      const tmp = lat; lat = lng; lng = tmp;
+      swapped = true;
+    }
+
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return { error: 'Las coordenadas están fuera del rango geográfico válido.' };
+    }
+
+    return { lat, lng, swapped };
+  }
+
+  function openFromLocationInput(inputEl, feedbackEl) {
+    const raw = inputEl.value.trim();
+    if (feedbackEl) { feedbackEl.textContent = ''; feedbackEl.classList.remove('show'); }
+    if (!raw) {
+      const msg = 'Pega un enlace de Google Maps o coordenadas para ubicar.';
+      if (feedbackEl) { feedbackEl.textContent = msg; feedbackEl.classList.add('show'); }
+      else showToast(msg);
+      return;
+    }
+
+    const parsed = parseLocationInput(raw);
+    if (parsed.error) {
+      if (feedbackEl) { feedbackEl.textContent = parsed.error; feedbackEl.classList.add('show'); }
+      else showToast(parsed.error);
+      return;
+    }
+
+    lastGps = {
+      lat: parsed.lat,
+      lng: parsed.lng,
+      acc: null,
+      source: 'link'
+    };
+
+    // Sincronizar ambos inputs con el enlace o coordenadas insertadas
+    const locHomeInput = document.getElementById('locInput');
+    const locNearInput = document.getElementById('nearbyLocInput');
+    if (locHomeInput && locHomeInput !== inputEl) locHomeInput.value = raw;
+    if (locNearInput && locNearInput !== inputEl) locNearInput.value = raw;
+    document.getElementById('btnClearLoc').classList.toggle('show', raw.length > 0);
+
+    // Si en el radio actual (ej. 30 m) no hay resultados pero sí en 50 m o 100 m, ajustar inteligentemente
+    let targetRadius = currentRadius;
+    if (findNearbyRecords(parsed.lat, parsed.lng, targetRadius).length === 0) {
+      if (targetRadius < 50 && findNearbyRecords(parsed.lat, parsed.lng, 50).length > 0) {
+        targetRadius = 50;
+      } else if (targetRadius < 100 && findNearbyRecords(parsed.lat, parsed.lng, 100).length > 0) {
+        targetRadius = 100;
+      }
+    }
+    currentRadius = targetRadius;
+    document.querySelectorAll('.rad-pill').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.radius) === currentRadius);
+    });
+
+    showOnlyView('nearbyView');
+    renderNearbyResults();
+
+    if (parsed.swapped) {
+      showToast('Coordenadas corregidas (Lat/Lng) y ubicadas');
+    } else {
+      showToast(`Ubicación cargada (${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)})`);
+    }
+  }
+
+  // Eventos Cajetín Insertar Ubicación (Vista 1 y Vista 3)
+  const locInputEl = document.getElementById('locInput');
+  const locFeedbackEl = document.getElementById('locFeedback');
+  const btnClearLocEl = document.getElementById('btnClearLoc');
+  locInputEl.addEventListener('input', () => {
+    btnClearLocEl.classList.toggle('show', locInputEl.value.length > 0);
+    locFeedbackEl.textContent = '';
+    locFeedbackEl.classList.remove('show');
+  });
+  locInputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); openFromLocationInput(locInputEl, locFeedbackEl); }
+  });
+  btnClearLocEl.onclick = () => {
+    locInputEl.value = '';
+    btnClearLocEl.classList.remove('show');
+    locFeedbackEl.textContent = '';
+    locFeedbackEl.classList.remove('show');
+    locInputEl.focus();
+  };
+  document.getElementById('btnGoLoc').onclick = () => openFromLocationInput(locInputEl, locFeedbackEl);
+
+  const nearbyLocInputEl = document.getElementById('nearbyLocInput');
+  nearbyLocInputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); openFromLocationInput(nearbyLocInputEl, null); }
+  });
+  document.getElementById('btnNearbyLocGo').onclick = () => openFromLocationInput(nearbyLocInputEl, null);
 
   // ===== INTERACCION DE BUSCADORES =====
   function bindSearch(inputEl, sugEl, btnEl, feedbackEl) {
